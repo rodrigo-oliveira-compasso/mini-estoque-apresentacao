@@ -1,0 +1,117 @@
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>Lista de Produtos</mat-card-title>
+    <mat-card-subtitle>Gerencie seus produtos em estoque</mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content>
+    <!-- Filtros -->
+    <div class="filters">
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Buscar por nome</mat-label>
+        <input matInput 
+               placeholder="Digite o nome do produto"
+               (input)="onSearchChange($any($event.target).value)">
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+
+      <mat-slide-toggle 
+        (change)="onLowStockToggle($event.checked)"
+        class="low-stock-toggle">
+        Apenas baixo estoque
+      </mat-slide-toggle>
+
+      <button mat-raised-button 
+              color="primary" 
+              routerLink="/produtos/novo"
+              class="add-button">
+        <mat-icon>add</mat-icon>
+        Novo Produto
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <app-loading-spinner *ngIf="loading"></app-loading-spinner>
+
+    <!-- Tabela -->
+    <div class="table-container" *ngIf="!loading">
+      <table mat-table [dataSource]="(filteredProdutos$ | async) || []" class="produtos-table">
+        
+        <!-- Nome -->
+        <ng-container matColumnDef="nome">
+          <th mat-header-cell *matHeaderCellDef>Nome</th>
+          <td mat-cell *matCellDef="let produto">{{ produto.nome }}</td>
+        </ng-container>
+
+        <!-- Categoria -->
+        <ng-container matColumnDef="categoria">
+          <th mat-header-cell *matHeaderCellDef>Categoria</th>
+          <td mat-cell *matCellDef="let produto">{{ produto.categoria }}</td>
+        </ng-container>
+
+        <!-- Estoque Atual -->
+        <ng-container matColumnDef="estoqueAtual">
+          <th mat-header-cell *matHeaderCellDef>Estoque Atual</th>
+          <td mat-cell *matCellDef="let produto">
+            <span [class.low-stock-text]="isLowStock(produto)">
+              {{ produto.estoqueAtual }}
+            </span>
+          </td>
+        </ng-container>
+
+        <!-- Estoque Mínimo -->
+        <ng-container matColumnDef="estoqueMinimo">
+          <th mat-header-cell *matHeaderCellDef>Estoque Mínimo</th>
+          <td mat-cell *matCellDef="let produto">{{ produto.estoqueMinimo }}</td>
+        </ng-container>
+
+        <!-- Status -->
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let produto">
+            <div class="status-container">
+              <mat-chip [class]="produto.ativo ? 'status-active' : 'status-inactive'">
+                {{ produto.ativo ? 'Ativo' : 'Inativo' }}
+              </mat-chip>
+              <mat-chip *ngIf="isLowStock(produto)" class="low-stock-chip">
+                Baixo Estoque
+              </mat-chip>
+            </div>
+          </td>
+        </ng-container>
+
+        <!-- Ações -->
+        <ng-container matColumnDef="acoes">
+          <th mat-header-cell *matHeaderCellDef>Ações</th>
+          <td mat-cell *matCellDef="let produto">
+            <div class="actions">
+              <button mat-icon-button 
+                      color="primary"
+                      (click)="editProduto(produto.id!)"
+                      matTooltip="Editar">
+                <mat-icon>edit</mat-icon>
+              </button>
+              
+              <button mat-icon-button 
+                      color="accent"
+                      (click)="movimentarProduto(produto.id!)"
+                      matTooltip="Movimentar Estoque">
+                <mat-icon>swap_horiz</mat-icon>
+              </button>
+              
+              <button mat-icon-button 
+                      [color]="produto.ativo ? 'warn' : 'primary'"
+                      (click)="toggleStatus(produto)"
+                      [matTooltip]="produto.ativo ? 'Desativar' : 'Ativar'">
+                <mat-icon>{{ produto.ativo ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+              </button>
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      </table>
+    </div>
+  </mat-card-content>
+</mat-card>
